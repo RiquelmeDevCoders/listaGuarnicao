@@ -128,6 +128,7 @@ Perdeu todos os aparelhos ADM? No console do Firebase, em `config/admin`, troque
 
 - Lista de militares cadastrados com OM, data de cadastro e último acesso, busca e totais por OM.
 - **BLOQUEAR / DESBLOQUEAR** militar (bloqueado não escolhe nem cancela vagas).
+- **Reserva antecipada:** o ADM escolhe sua vaga da próxima escala antes da abertura. Até abrir, ninguém vê (a escala aparece vazia e a lista compartilhada sai em branco); quando abre, a vaga aparece com o nome e a marca **RESERVA RIQUELME**, também na lista do grupo.
 - **EXCLUIR** militar: apaga o cadastro e tira ele da escala aberta (o histórico fica como estava).
 - **Erros dos militares:** toda falha no celular de alguém (ex.: `permission-denied`) é registrada com nome, ação, escala e versão do app.
 - **Aviso de regras desatualizadas:** se o `firestore.rules` publicado no console for antigo, o painel avisa.

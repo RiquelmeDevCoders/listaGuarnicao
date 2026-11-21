@@ -1,5 +1,5 @@
-const CACHE = 'escala-sdev-2.4.0';
-const V = '2.4.0';
+const CACHE = 'escala-sdev-2.5.0';
+const V = '2.5.0';
 const SHELL = [
   './',
   'index.html',

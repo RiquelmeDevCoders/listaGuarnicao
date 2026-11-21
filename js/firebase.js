@@ -7,8 +7,8 @@ import {
   doc, getDoc, getDocFromServer, getDocs, updateDoc, deleteDoc, addDoc, onSnapshot, writeBatch,
   runTransaction, serverTimestamp, deleteField, collection, query, orderBy, limit
 } from 'https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js';
-import { keysFor, emptySlots } from './escala.js?v=2.4.0';
-import { APP_VERSION } from './versao.js?v=2.4.0';
+import { keysFor, emptySlots } from './escala.js?v=2.5.0';
+import { APP_VERSION } from './versao.js?v=2.5.0';
 
 const firebaseConfig = {
   apiKey: "AIzaSyCL8IFluqGulij4CPkzkwxWetuK6wNZK8M",
@@ -293,9 +293,39 @@ export async function clearErrors(ids) {
 
 export async function rulesUpToDate() {
   try {
-    await getDocFromServer(doc(db, 'meta', 'regras-2-3'));
+    await getDocFromServer(doc(db, 'meta', 'regras-2-5'));
     return true;
   } catch (e) {
     return !(e && e.code === 'permission-denied');
   }
+}
+
+export async function adminReserve(id, key, uid, profile) {
+  if (!keysFor(id).includes(key)) throw new AppError('invalid');
+  const ref = scaleRef(id);
+  const seat = { uid, nome: profile.nome, om: profile.om, em: serverTimestamp(), adm: true };
+  await withTimeout(runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) {
+      tx.set(ref, { data: id, createdAt: serverTimestamp(), slots: { [key]: seat }, quem: { [uid]: key } });
+      return;
+    }
+    const slots = snap.data().slots || {};
+    if (slots[key] && slots[key].uid !== uid) throw new AppError('taken');
+    const up = { [`slots.${key}`]: seat, [`quem.${uid}`]: key };
+    for (const k of Object.keys(slots)) {
+      if (k !== key && slots[k] && slots[k].uid === uid) up[`slots.${k}`] = null;
+    }
+    tx.update(ref, up);
+  }), 20000);
+}
+
+export async function adminUnreserve(id, uid) {
+  const ref = scaleRef(id);
+  await withTimeout(runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref);
+    if (!snap.exists()) return;
+    const up = clearSeatsOf(snap.data(), [uid]);
+    if (Object.keys(up).length) tx.update(ref, up);
+  }), 20000);
 }

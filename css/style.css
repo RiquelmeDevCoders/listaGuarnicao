@@ -432,3 +432,16 @@ dialog[open] { animation: pop .16s ease-out; }
   display: block; margin: -6px 0 16px; color: var(--accent); font-weight: 700; font-size: 14px;
   text-decoration: underline; text-underline-offset: 3px;
 }
+
+.field select {
+  width: 100%; min-height: 52px; padding: 12px 14px;
+  font: 600 16px var(--sans); color: var(--text); background: var(--bg-2);
+  border: 1px solid var(--line-2); border-radius: var(--radius-sm);
+}
+#resForm .grid2 { margin-bottom: 4px; }
+#resForm .grid2 .btn:only-child, #resCancel.hidden + .btn { grid-column: 1 / -1; }
+.adm-tag {
+  display: inline-block; margin-left: 4px; padding: 1px 6px; border-radius: 4px; vertical-align: 2px;
+  font: 800 9px var(--sans); letter-spacing: .12em; color: var(--sand);
+  border: 1px solid rgba(205, 191, 145, .45); background: rgba(205, 191, 145, .08);
+}

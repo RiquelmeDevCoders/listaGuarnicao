@@ -2,14 +2,14 @@ import {
   ADMIN_NAME, AppError, ensureAuth, getProfile, watchProfile, checkAdmin,
   registerUser, syncServerClock, watchScale, reserveSlot, releaseSlot, adminRemoveSlot,
   getScale, listHistory, listUsers, setUserBlocked, deleteUser, logError, listErrors,
-  clearErrors, rulesUpToDate, completeIndex
-} from './firebase.js?v=2.4.0';
-import { isDouble, seatsShown, keysFor, capacityOf, keyInfo } from './escala.js?v=2.4.0';
-import { APP_VERSION, NOVIDADES } from './versao.js?v=2.4.0';
+  clearErrors, rulesUpToDate, completeIndex, adminReserve, adminUnreserve
+} from './firebase.js?v=2.5.0';
+import { isDouble, seatsShown, keysFor, capacityOf, keyInfo } from './escala.js?v=2.5.0';
+import { APP_VERSION, NOVIDADES } from './versao.js?v=2.5.0';
 import {
   STATUS, todayId, nextScaleId, addDays, weekdayName, openingMs, scaleStatus,
   formatBR, formatClock, formatDateTime, formatCountdown, greeting, openingHour
-} from './time.js?v=2.4.0';
+} from './time.js?v=2.5.0';
 
 const WHATSAPP_GROUP = 'https://chat.whatsapp.com/CT5EigeEZAr36FZMgSYE2r?s=cl&p=i&mlu=4&ilr=4';
 const SHIFT_NAMES = ['PRIMEIRO HORÁRIO', 'SEGUNDO HORÁRIO', 'TERCEIRO HORÁRIO'];
@@ -211,7 +211,9 @@ async function copyText(text) {
   }
 }
 
-function scaleText(id, slots) {
+function scaleText(id, rawSlots) {
+  const waiting = scaleStatus(id, now(), 0, capacityOf(id)) === STATUS.WAITING;
+  const slots = waiting ? {} : rawSlots;
   const cap = capacityOf(id);
   const n = filledCount(slots, id);
   const lines = [
@@ -226,7 +228,7 @@ function scaleText(id, slots) {
     for (let p = 1; p <= 3; p++) {
       for (const k of seatsShown(id, h, p, slots)) {
         const s = slots && slots[k];
-        lines.push(`P${p} - ${s ? `${s.nome} | ${s.om}` : ''}`);
+        lines.push(`P${p} - ${s ? `${s.nome} | ${s.om}${s.adm ? ` (reserva ${s.nome})` : ''}` : ''}`);
       }
     }
   }
@@ -252,14 +254,16 @@ function shareApp() {
   });
 }
 
-function seatHtml(key, slot, ctx) {
+function seatHtml(key, rawSlot, ctx) {
   const { h, p, seat } = keyInfo(key);
+  const hiddenBeforeOpen = ctx.live && ctx.status === STATUS.WAITING && rawSlot && rawSlot.uid !== S.uid;
+  const slot = hiddenBeforeOpen ? null : rawSlot;
   const mine = slot && slot.uid === S.uid;
   const cls = !slot ? 'free' : mine ? 'mine' : 'taken';
   const stateTxt = !slot ? 'Livre' : mine ? 'Sua vaga' : 'Ocupada';
   const state = ctx.double ? `Vaga ${seat} · ${stateTxt}` : seat === 2 ? `Vaga 2 (posto duplo) · ${stateTxt}` : stateTxt;
   const name = slot
-    ? `${esc(slot.nome)} <span class="om">| ${esc(slot.om)}</span>`
+    ? `${esc(slot.nome)} <span class="om">| ${esc(slot.om)}</span>${slot.adm ? ` <span class="adm-tag">RESERVA ${esc(slot.nome)}</span>` : ''}`
     : 'Disponível';
   const where = `${h}º horário, P${p}${ctx.double ? `, vaga ${seat}` : ''}`;
   const label = `${where}: ${slot ? `${slot.nome}, ${slot.om}` : 'disponível'}`;
@@ -343,7 +347,8 @@ function renderNotice(st, mine) {
     box.className = 'notice n-wait';
     box.innerHTML = `${ICONS.clock}<div class="notice-body"><strong>Escala ainda não liberada.</strong>
       <p>A escala do próximo dia estará disponível a partir das ${hour}:00.</p>
-      <span class="cd" id="countdown" aria-label="Tempo restante">${formatCountdown(open - now())}</span></div>`;
+      <span class="cd" id="countdown" aria-label="Tempo restante">${formatCountdown(open - now())}</span>
+      ${mine ? `<p class="small">Sua reserva antecipada: ${keyInfo(mine).h}º HORÁRIO — P${keyInfo(mine).p}</p>` : ''}</div>`;
     return;
   }
   if (mine) {
@@ -376,8 +381,11 @@ function renderHome() {
   $('scaleDate').textContent = formatBR(S.scaleId);
   setStatus($('scaleStatus'), st);
   const cap = capacityOf(S.scaleId);
-  $('scaleCount').textContent = `${filled} de ${cap} vagas preenchidas`;
-  $('scaleBar').style.width = `${(filled / cap) * 100}%`;
+  const waiting = st === STATUS.WAITING;
+  $('scaleCount').textContent = waiting
+    ? `Abre às ${openingHour(addDays(S.scaleId, -1))}:00 · ${cap} vagas`
+    : `${filled} de ${cap} vagas preenchidas`;
+  $('scaleBar').style.width = waiting ? '0%' : `${(filled / cap) * 100}%`;
   $('btnToday').href = `#historico/${todayId(now())}`;
   renderNotice(st, mine);
   renderSlots($('slotsHome'), S.slots, { live: true, status: st, hasMine: !!mine }, S.scaleId);
@@ -401,6 +409,7 @@ function startScale() {
     const after = mySlotKey(S.slots);
     if (before && !after && !S.busy) toast('Sua vaga foi removida da escala.', 'warn', 5000);
     renderHome();
+    if (S.isAdmin && !$('view-admin').classList.contains('hidden')) renderAdminReserve();
   }, () => toast('Falha ao atualizar a escala em tempo real.', 'err'));
 }
 
@@ -614,6 +623,7 @@ async function openAdmin() {
     return;
   }
   show('admin');
+  renderAdminReserve();
   rulesUpToDate().then((ok) => $('rulesWarn').classList.toggle('hidden', ok));
   loadErrors();
   $('userList').innerHTML = '<li class="loader"><span class="spinner" aria-hidden="true"></span></li>';
@@ -682,6 +692,57 @@ async function onClearErrors() {
   } catch (e) {
     fail(e);
   }
+}
+
+function renderAdminReserve() {
+  if (!S.scaleId) return;
+  const id = S.scaleId;
+  const mine = mySlotKey(S.slots);
+  $('resScale').textContent = `Escala de ${weekdayName(id)}, ${formatBR(id)}`;
+  const sel = $('resSeat');
+  sel.innerHTML = keysFor(id).map((k) => {
+    const { h, p, seat } = keyInfo(k);
+    const s = S.slots && S.slots[k];
+    const busy = s && s.uid !== S.uid;
+    const label = `${h}º horário — P${p}${isDouble(id) ? ` (vaga ${seat})` : ''}${busy ? ` · ${s.nome}` : ''}`;
+    return `<option value="${k}" ${busy ? 'disabled' : ''} ${k === mine ? 'selected' : ''}>${esc(label)}</option>`;
+  }).join('');
+  $('resState').textContent = mine
+    ? `Reservado: ${keyInfo(mine).h}º horário — P${keyInfo(mine).p}.`
+    : 'Nenhuma reserva sua nesta escala.';
+  $('resCancel').classList.toggle('hidden', !mine);
+}
+
+async function onAdminReserve(e) {
+  e.preventDefault();
+  if (!S.isAdmin || !S.scaleId) return;
+  if (currentStatus() === STATUS.CLOSED) return toast(MSG.closed, 'warn');
+  const key = $('resSeat').value;
+  const { h, p } = keyInfo(key);
+  const ok = await confirmModal({
+    eyebrow: 'RESERVA ANTECIPADA',
+    title: `Reservar o ${h}º horário, P${p}?`,
+    text: `Escala de ${weekdayName(S.scaleId)}, ${formatBR(S.scaleId)}. Antes da abertura ninguém vê; quando a escala abrir, a vaga aparece com seu nome e a marca RESERVA ${S.profile.nome}.`,
+    ok: 'RESERVAR'
+  });
+  if (!ok) return;
+  try {
+    await adminReserve(S.scaleId, key, S.uid, S.profile);
+    toast('Reserva feita.', 'ok');
+  } catch (ex) {
+    fail(ex, 'adm-reserva');
+  }
+  renderAdminReserve();
+}
+
+async function onAdminUnreserve() {
+  try {
+    await adminUnreserve(S.scaleId, S.uid);
+    toast('Reserva cancelada.', 'ok');
+  } catch (ex) {
+    fail(ex, 'adm-reserva-cancelar');
+  }
+  renderAdminReserve();
 }
 
 async function onBlock(uid) {
@@ -855,6 +916,8 @@ function bindEvents() {
   $('admSearch').addEventListener('input', renderUsers);
   $('updBtn').addEventListener('click', applyUpdate);
   $('errClear').addEventListener('click', onClearErrors);
+  $('resForm').addEventListener('submit', onAdminReserve);
+  $('resCancel').addEventListener('click', onAdminUnreserve);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') checkUpdate();
   });
@@ -877,7 +940,7 @@ const SEEN_KEY = 'escala-sdev-versao-vista';
 async function showNovidades(isNewUser) {
   if (storage.get(SEEN_KEY) === APP_VERSION) return;
   storage.set(SEEN_KEY, APP_VERSION);
-  if (isNewUser) return;
+  if (isNewUser || NOVIDADES.mostrar === false) return;
   await confirmModal({ eyebrow: `VERSÃO ${APP_VERSION}`, title: NOVIDADES.titulo, text: NOVIDADES.texto, ok: NOVIDADES.botao, single: true, link: NOVIDADES.link || null });
 }
 

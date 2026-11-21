@@ -81,3 +81,14 @@ export async function listErrors() { return store.errors; }
 export async function clearErrors() { store.errors = []; }
 export async function rulesUpToDate() { return M.rulesOk !== false; }
 export async function completeIndex() {}
+export async function adminReserve(id, key, uid, profile) {
+  const s = store.escalas[id] || {};
+  if (s[key] && s[key].uid !== uid) throw new AppError('taken');
+  for (const k of Object.keys(s)) if (k !== key && s[k] && s[k].uid === uid) s[k] = null;
+  store.escalas[id] = s;
+  window.__mock.take(id, key, { uid, nome: profile.nome, om: profile.om, adm: true });
+}
+export async function adminUnreserve(id, uid) {
+  const s = store.escalas[id] || {};
+  for (const k of Object.keys(s)) if (s[k] && s[k].uid === uid) window.__mock.clear(id, k);
+}

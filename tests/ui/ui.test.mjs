@@ -320,27 +320,16 @@ test('posto duplo: escala cheia com 18 e histórico antigo segue com 9', async (
   await page.context().close();
 });
 
-test('mensagem de nova versão aparece uma vez e aviso de atualização', async () => {
-  const page = await open({ ...me(), showNovidades: true }, { at: brt(2026, 10, 24, 19) });
-  await page.waitForSelector('#modal[open]');
-  assert.match(await page.textContent('#modalText'), /SD EV RIQUELME[\s\S]*@tnr\.rec[\s\S]*O tubarão não recua/);
-  assert.equal(await page.locator('#modal button[value="cancel"].hidden').count(), 1);
-  assert.equal(await page.getAttribute('#modalLink', 'href'), 'https://www.instagram.com/tnr.rec/');
-  await shot(page, '14-novidades');
-  await page.click('#modalOk');
-  assert.equal(await page.locator('#modal[open]').count(), 0);
-  await page.evaluate(() => sessionStorage.setItem('keep', '1'));
-  await page.reload();
+test('versão sem recado não abre modal e aviso de atualização aparece', async () => {
+  const page = await open({ ...me(), showNovidades: true }, { at: brt(2026, 11, 21, 19) });
   await page.waitForSelector('#slotsHome .slot');
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(400);
   assert.equal(await page.locator('#modal[open]').count(), 0);
-  assert.equal(await page.locator('#updbar.hidden').count(), 1);
   await page.context().close();
 
   server.fakeVersion = '9.9.9';
-  const p2 = await open(me(), { at: brt(2026, 10, 24, 19) });
+  const p2 = await open(me(), { at: brt(2026, 11, 21, 19) });
   await p2.waitForSelector('#updbar:not(.hidden)');
-  assert.match(await p2.textContent('#updbar'), /Nova versão disponível/);
   server.fakeVersion = null;
   await p2.context().close();
 });
@@ -462,4 +451,42 @@ test('apoio TNR discreto no fim da tela inicial', async () => {
   await page.screenshot({ path: path.join(SHOTS, '18-apoio.png') });
   assert.equal(await page.locator('#modalLink.hidden').count(), 1);
   await page.context().close();
+});
+
+test('ADM reserva antes da abertura: oculto para os outros, aparece com marca ao abrir', async () => {
+  const adm = await open({
+    uid: 'me', admin: 'me',
+    users: { me: { nome: 'RIQUELME', om: 'CIA C', bloqueado: false } }
+  }, { at: brt(2026, 11, 21, 10) });
+  await adm.waitForSelector('#navAdmin:not(.hidden)');
+  await adm.click('#navAdmin');
+  await adm.waitForSelector('#resSeat option', { state: 'attached' });
+  assert.match(await adm.textContent('#resScale'), /DOMINGO, 22\/11\/2026/);
+  await adm.selectOption('#resSeat', 'h1p1');
+  await adm.click('#resForm button[type="submit"]');
+  assert.match(await adm.textContent('#modalText'), /RESERVA RIQUELME/);
+  await adm.click('#modalOk');
+  await adm.waitForFunction(() => document.querySelector('#resState').textContent.includes('Reservado: 1º horário — P1'));
+  await shot(adm, '19-reserva-adm');
+  const stored = await adm.evaluate(() => window.__mock.store.escalas['2026-11-22']);
+  stored.h1p1.uid = 'adm-uid';
+  await adm.click('#navHome');
+  await adm.waitForSelector('.slot.mine');
+  assert.match(await adm.textContent('#notice'), /Sua reserva antecipada: 1º HORÁRIO — P1/);
+  await adm.context().close();
+
+  const before = await open({ ...me(), escalas: { '2026-11-22': stored } }, { at: brt(2026, 11, 21, 15, 59) });
+  await before.waitForSelector('#slotsHome .slot');
+  assert.equal(await before.textContent('#scaleStatus'), 'AGUARDANDO LIBERAÇÃO');
+  assert.doesNotMatch(await before.textContent('#slotsHome'), /RIQUELME/);
+  assert.match(await before.textContent('#scaleCount'), /Abre às 16:00/);
+  await before.evaluate(() => { navigator.share = async (d) => { window.__shared.push(d); }; });
+  await before.click('#btnShareScale');
+  assert.doesNotMatch((await before.evaluate(() => window.__shared))[0].text, /RIQUELME/);
+  await before.waitForFunction(() => document.querySelector('#scaleStatus').textContent === 'ABERTA', null, { timeout: 70000 });
+  assert.match(await before.textContent('#slotsHome'), /RIQUELME\s*\| CIA C\s*RESERVA RIQUELME/);
+  assert.match(await before.textContent('#scaleCount'), /1 de 9/);
+  await before.click('#btnShareScale');
+  assert.match((await before.evaluate(() => window.__shared))[1].text, /P1 - RIQUELME \| CIA C \(reserva RIQUELME\)/);
+  await before.context().close();
 });

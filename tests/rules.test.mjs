@@ -298,3 +298,25 @@ test('escala antiga sem índice: militar libera a própria vaga', { skip: !OPEN 
   await seedScale(TOMORROW, { h1p1: stored('a', 'SILVA') }, true);
   await assertSucceeds(updateDoc(doc(db('a'), 'escalas', TOMORROW), { 'slots.h1p1': null }));
 });
+
+test('reserva antecipada: só o ADM cria a escala antes da abertura, com a própria vaga marcada', async () => {
+  await seedAdmin('adm');
+  await seedUser('a', 'SILVA');
+  const future = addDays(TOMORROW, OPEN ? 1 : 0);
+  const admSeat = (uid, nome, extra = {}) => ({ uid, nome, om: 'CIA C', em: serverTimestamp(), adm: true, ...extra });
+  await assertSucceeds(setDoc(doc(db('adm'), 'escalas', future), {
+    data: future, createdAt: serverTimestamp(), slots: { h1p1: admSeat('adm', 'RIQUELME') }, quem: { adm: 'h1p1' }
+  }));
+  await env.clearFirestore();
+  await seedAdmin('adm');
+  await seedUser('a', 'SILVA');
+  await assertFails(setDoc(doc(db('a'), 'escalas', future), {
+    data: future, createdAt: serverTimestamp(), slots: { h1p1: admSeat('a', 'SILVA') }, quem: { a: 'h1p1' }
+  }));
+  await assertFails(setDoc(doc(db('adm'), 'escalas', future), {
+    data: future, createdAt: serverTimestamp(), slots: { h1p1: admSeat('a', 'SILVA') }, quem: { a: 'h1p1' }
+  }));
+  await assertFails(setDoc(doc(db('adm'), 'escalas', TODAY), {
+    data: TODAY, createdAt: serverTimestamp(), slots: { h1p1: admSeat('adm', 'RIQUELME') }, quem: { adm: 'h1p1' }
+  }));
+});

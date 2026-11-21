@@ -226,6 +226,32 @@ service cloud.firestore {
         && legacyReleaseOk('h3p1b') && legacyReleaseOk('h3p2b') && legacyReleaseOk('h3p3b');
     }
 
+    // Reserva antecipada do ADM: cria a escala antes da abertura com a própria vaga,
+    // marcada com adm: true (o app mostra "RESERVA ADM" quando a escala abre).
+    function validAdminCreate(dia) {
+      let d = request.resource.data;
+      let q = d.get('quem', {});
+      let k = q.get(request.auth.uid, '');
+      let v = d.slots.get(k, null);
+      return validDia(dia)
+        && request.time < fechamento(dia)
+        && d.keys().hasAll(['data', 'createdAt', 'slots', 'quem'])
+        && d.keys().hasOnly(['data', 'createdAt', 'slots', 'quem'])
+        && d.data == dia
+        && d.createdAt == request.time
+        && q.keys().hasOnly([request.auth.uid])
+        && k in seatKeysFor(dia)
+        && d.slots.keys().hasOnly([k])
+        && v is map
+        && v.keys().hasAll(['uid', 'nome', 'om', 'em', 'adm'])
+        && v.keys().hasOnly(['uid', 'nome', 'om', 'em', 'adm'])
+        && v.uid == request.auth.uid
+        && v.nome == me().nome
+        && v.om == me().om
+        && v.em == request.time
+        && v.adm == true;
+    }
+
     // Administrador: remove militares de vagas e completa o índice quem de escalas antigas
     function validAdminUpdate() {
       let n = request.resource.data;
@@ -315,14 +341,15 @@ service cloud.firestore {
     }
 
     // Marcador de versão das regras: o app confere se estas regras foram publicadas
-    match /meta/regras-2-3 {
+    match /meta/regras-2-5 {
       allow get: if signedIn();
       allow write: if false;
     }
 
     match /escalas/{dia} {
       allow read: if hasProfile();
-      allow create: if activeUser() && janelaAberta(dia) && validCreate(dia);
+      allow create: if (activeUser() && janelaAberta(dia) && validCreate(dia))
+        || (isAdmin() && validAdminCreate(dia));
       allow update: if (activeUser() && janelaAberta(dia)
           && (validTake(dia) || validRelease() || validLegacyRelease()))
         || (isAdmin() && validAdminUpdate());

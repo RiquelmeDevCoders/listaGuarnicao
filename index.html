@@ -16,8 +16,8 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-  <link rel="modulepreload" href="js/app.js?v=2.4.0">
-  <link rel="stylesheet" href="css/style.css?v=2.4.0">
+  <link rel="modulepreload" href="js/app.js?v=2.5.0">
+  <link rel="stylesheet" href="css/style.css?v=2.5.0">
 </head>
 <body>
   <a class="skip" href="#main">Pular para o conteúdo</a>
@@ -212,6 +212,20 @@
         <div class="notice-body"><strong>Regras do Firebase desatualizadas</strong>
           <p>Publique o arquivo firestore.rules no console do Firebase (Firestore → Regras → Publicar). Sem isso os militares recebem "operação não permitida".</p></div>
       </div>
+      <form class="card" id="resForm" autocomplete="off">
+        <p class="eyebrow">RESERVA ANTECIPADA</p>
+        <p class="apoio-title" id="resScale"></p>
+        <p class="muted small" id="resState"></p>
+        <label class="field">
+          <span>Horário e posto</span>
+          <select id="resSeat"></select>
+        </label>
+        <div class="grid2">
+          <button class="btn btn-ghost hidden" type="button" id="resCancel">CANCELAR RESERVA</button>
+          <button class="btn btn-primary" type="submit">RESERVAR</button>
+        </div>
+        <p class="muted small">Antes da abertura a reserva fica oculta. Quando a escala abrir, aparece com seu nome e a marca RESERVA RIQUELME.</p>
+      </form>
       <p class="eyebrow">ADMINISTRAÇÃO</p>
       <h1 class="h-title" id="admTitle">Militares cadastrados</h1>
       <p class="muted">Bloqueie ou exclua militares. Para tirar alguém de uma vaga, use REMOVER na própria escala.</p>
@@ -251,6 +265,6 @@
 
   <div class="toasts" id="toasts" aria-live="assertive" aria-atomic="false"></div>
 
-  <script type="module" src="js/app.js?v=2.4.0"></script>
+  <script type="module" src="js/app.js?v=2.5.0"></script>
 </body>
 </html>

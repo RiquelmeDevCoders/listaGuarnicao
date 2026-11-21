@@ -1,6 +1,7 @@
-export const APP_VERSION = '2.4.0';
+export const APP_VERSION = '2.5.0';
 
 export const NOVIDADES = {
+  mostrar: false,
   titulo: 'Recado rápido',
   texto: [
     'Fala, guerreiro! SD EV RIQUELME aqui.',
