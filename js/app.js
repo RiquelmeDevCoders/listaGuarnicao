@@ -3,13 +3,13 @@ import {
   registerUser, syncServerClock, watchScale, reserveSlot, releaseSlot, adminRemoveSlot,
   getScale, listHistory, listUsers, setUserBlocked, deleteUser, logError, listErrors,
   clearErrors, rulesUpToDate, completeIndex, adminReserve, adminUnreserve
-} from './firebase.js?v=2.5.0';
-import { isDouble, seatsShown, keysFor, capacityOf, keyInfo } from './escala.js?v=2.5.0';
-import { APP_VERSION, NOVIDADES } from './versao.js?v=2.5.0';
+} from './firebase.js?v=2.6.0';
+import { isDouble, seatsShown, keysFor, capacityOf, keyInfo } from './escala.js?v=2.6.0';
+import { APP_VERSION, NOVIDADES } from './versao.js?v=2.6.0';
 import {
   STATUS, todayId, nextScaleId, addDays, weekdayName, openingMs, scaleStatus,
   formatBR, formatClock, formatDateTime, formatCountdown, greeting, openingHour
-} from './time.js?v=2.5.0';
+} from './time.js?v=2.6.0';
 
 const WHATSAPP_GROUP = 'https://chat.whatsapp.com/CT5EigeEZAr36FZMgSYE2r?s=cl&p=i&mlu=4&ilr=4';
 const SHIFT_NAMES = ['PRIMEIRO HORÁRIO', 'SEGUNDO HORÁRIO', 'TERCEIRO HORÁRIO'];

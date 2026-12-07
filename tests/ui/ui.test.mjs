@@ -320,15 +320,22 @@ test('posto duplo: escala cheia com 18 e histórico antigo segue com 9', async (
   await page.context().close();
 });
 
-test('versão sem recado não abre modal e aviso de atualização aparece', async () => {
-  const page = await open({ ...me(), showNovidades: true }, { at: brt(2026, 11, 21, 19) });
+test('recado da parceria Krow aparece uma vez e aviso de atualização', async () => {
+  const page = await open({ ...me(), showNovidades: true }, { at: brt(2026, 12, 7, 19) });
+  await page.waitForSelector('#modal[open]');
+  assert.match(await page.textContent('#modalText'), /Krow Mobile[\s\S]*SORTEIO de 2 fones[\s\S]*formulário/);
+  assert.equal(await page.getAttribute('#modalLink', 'href'), 'https://chat.whatsapp.com/J4a293XZAAdJbajN0ajTH3');
+  await shot(page, '20-recado-krow');
+  await page.click('#modalOk');
+  await page.evaluate(() => sessionStorage.setItem('keep', '1'));
+  await page.reload();
   await page.waitForSelector('#slotsHome .slot');
   await page.waitForTimeout(400);
   assert.equal(await page.locator('#modal[open]').count(), 0);
   await page.context().close();
 
   server.fakeVersion = '9.9.9';
-  const p2 = await open(me(), { at: brt(2026, 11, 21, 19) });
+  const p2 = await open(me(), { at: brt(2026, 12, 7, 19) });
   await p2.waitForSelector('#updbar:not(.hidden)');
   server.fakeVersion = null;
   await p2.context().close();
@@ -435,21 +442,24 @@ test('sábado 31/10 já é posto normal e mantém quem estava na vaga 2', async 
   await page.context().close();
 });
 
-test('apoio TNR discreto no fim da tela inicial', async () => {
-  const page = await open(me(), { at: brt(2026, 11, 16, 19) });
+test('parceria Krow: faixa no topo e card com grupo, formulário e site', async () => {
+  const page = await open(me(), { at: brt(2026, 12, 7, 19) });
   await page.waitForSelector('#slotsHome .slot');
-  assert.equal(await page.getAttribute('#apoioInsta', 'href'), 'https://www.instagram.com/tnr.rec/');
-  assert.equal(await page.getAttribute('#apoioSite', 'href'), 'https://tnrec.vercel.app');
-  assert.match(await page.textContent('.apoio'), /sem vínculo institucional/);
+  assert.equal(await page.locator('.apoio').count(), 0);
+  assert.match(await page.textContent('#krowPill'), /SORTEIO/);
+  assert.equal(await page.getAttribute('#krowGrupo', 'href'), 'https://chat.whatsapp.com/J4a293XZAAdJbajN0ajTH3');
+  assert.equal(await page.getAttribute('#krowForm', 'href'), 'https://form.jotform.com/263385752724061');
+  assert.equal(await page.getAttribute('#krowSite', 'href'), 'https://krow-mobile.vercel.app');
+  assert.equal(await page.getAttribute('#btnWhats', 'href'), 'https://chat.whatsapp.com/CT5EigeEZAr36FZMgSYE2r?s=cl&p=i&mlu=4&ilr=4');
   const order = await page.evaluate(() => {
     const y = (sel) => document.querySelector(sel).getBoundingClientRect().top;
-    return y('#slotsHome') < y('.group-card') && y('.group-card') < y('.apoio');
+    return y('#krowPill') < y('.scale-card') && y('#slotsHome') < y('.krow');
   });
-  assert.ok(order, 'apoio deve ficar abaixo da escala e do grupo');
+  assert.ok(order);
   assert.ok(await noHScroll(page));
-  await page.locator('.apoio').scrollIntoViewIfNeeded();
-  await page.screenshot({ path: path.join(SHOTS, '18-apoio.png') });
-  assert.equal(await page.locator('#modalLink.hidden').count(), 1);
+  await shot(page, '21-krow-home');
+  await page.click('#krowPill');
+  await page.waitForTimeout(400);
   await page.context().close();
 });
 

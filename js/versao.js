@@ -1,16 +1,17 @@
-export const APP_VERSION = '2.5.0';
+export const APP_VERSION = '2.6.0';
 
 export const NOVIDADES = {
-  mostrar: false,
-  titulo: 'Recado rápido',
+  titulo: 'Parceria nova: Krow Mobile',
   texto: [
     'Fala, guerreiro! SD EV RIQUELME aqui.',
-    'O sistema segue igual: escolhe tua vaga e pronto.',
+    'A escala agora tem parceria com a Krow Mobile 🦖',
     '',
-    'E quem curte cultura tática, cola na minha nova página: TNR · Tubarão Não Recua (@tnr.rec). Equipamento, treino, mar e humor de quem já trabalhou de madrugada.',
+    '🎁 Tá rolando SORTEIO de 2 fones (i12 TWS e Starmega ST-2005), um para cada ganhador.',
+    '1. Entra no grupo da Krow no WhatsApp',
+    '2. Responde o formulário do sorteio',
     '',
-    'A placa avisa. O tubarão não recua.'
+    'No grupo o Rex solta todo dia os melhores achados da Shopee e do Mercado Livre. O card com tudo está no fim da tela inicial.'
   ].join('\n'),
-  link: { href: 'https://www.instagram.com/tnr.rec/', label: 'Conhecer a @tnr.rec' },
-  botao: 'FECHOU!'
+  link: { href: 'https://chat.whatsapp.com/J4a293XZAAdJbajN0ajTH3', label: 'Entrar no grupo da Krow e participar' },
+  botao: 'BORA!'
 };

@@ -16,8 +16,8 @@
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
-  <link rel="modulepreload" href="js/app.js?v=2.5.0">
-  <link rel="stylesheet" href="css/style.css?v=2.5.0">
+  <link rel="modulepreload" href="js/app.js?v=2.6.0">
+  <link rel="stylesheet" href="css/style.css?v=2.6.0">
 </head>
 <body>
   <a class="skip" href="#main">Pular para o conteúdo</a>
@@ -108,6 +108,12 @@
       </div>
       <p class="today" id="todayLine"></p>
 
+      <a class="krow-pill" href="#krow" id="krowPill">
+        <b>SORTEIO</b>
+        <span>Krow Mobile sorteando 2 fones · participar</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </a>
+
       <article class="card scale-card" aria-labelledby="scaleTitle">
         <p class="eyebrow">LISTA DA GUARNIÇÃO</p>
         <h1 class="scale-title" id="scaleTitle">
@@ -153,21 +159,31 @@
         </a>
       </section>
 
-      <aside class="apoio" aria-labelledby="apoioTitle">
-        <div class="apoio-head">
-          <span class="apoio-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19c2 0 3-1.2 5-1.2s3 1.2 5 1.2 3-1.2 5-1.2 3 1.2 5 1.2"/><path d="M7 16.5C8.5 11 12 6.5 18 4.5c-2.2 3.6-2.6 8-.8 12"/></svg></span>
+      <section class="krow" id="krow" aria-labelledby="krowTitle">
+        <div class="krow-top">
+          <img src="https://krow-mobile.vercel.app/rex/rex-heart.webp" alt="Rex, mascote da Krow Mobile" class="krow-rex" width="96" height="96" loading="lazy" onerror="this.style.visibility='hidden'">
           <div>
-            <p class="apoio-tag">APOIO</p>
-            <p class="apoio-title" id="apoioTitle">TNR · Tubarão Não Recua</p>
+            <p class="krow-kicker">PARCEIRO DA ESCALA</p>
+            <h2 class="krow-title" id="krowTitle">Krow Mobile <span>tá sorteando 2 fones!</span></h2>
           </div>
         </div>
-        <p class="apoio-text">Cultura tática do Recife: equipamento, treino, mar e humor de quem já trabalhou de madrugada. <em>"A placa avisa. O tubarão não recua."</em></p>
-        <div class="apoio-links">
-          <a class="btn btn-ghost btn-sm" id="apoioInsta" href="https://www.instagram.com/tnr.rec/" target="_blank" rel="noopener">@tnr.rec</a>
-          <a class="btn btn-ghost btn-sm" id="apoioSite" href="https://tnrec.vercel.app" target="_blank" rel="noopener">VER SITE</a>
+        <p class="krow-text">O Rex garimpa os melhores achados da Shopee e do Mercado Livre e solta primeiro no grupo do WhatsApp. Entrou no grupo e respondeu o formulário, já tá concorrendo.</p>
+        <div class="krow-premios">
+          <figure><img src="https://krow-mobile.vercel.app/sorteio/premio-i12.webp" alt="Fone sem fio i12 TWS" loading="lazy" onerror="this.style.visibility='hidden'" width="120" height="120"><figcaption><b>Fone i12 TWS</b>sem fio · Bluetooth 5.3</figcaption></figure>
+          <figure><img src="https://krow-mobile.vercel.app/sorteio/premio-st2005.webp" alt="Fone Starmega ST-2005" loading="lazy" onerror="this.style.visibility='hidden'" width="120" height="120"><figcaption><b>Starmega ST-2005</b>com fio e microfone</figcaption></figure>
         </div>
-        <p class="apoio-note">Página independente, sem vínculo institucional.</p>
-      </aside>
+        <ol class="krow-passos">
+          <li>Entra no grupo da Krow</li>
+          <li>Responde o formulário do sorteio</li>
+          <li>Pronto, é torcer 🍀</li>
+        </ol>
+        <div class="krow-btns">
+          <a class="btn krow-btn-zap" id="krowGrupo" href="https://chat.whatsapp.com/J4a293XZAAdJbajN0ajTH3" target="_blank" rel="noopener">1. ENTRAR NO GRUPO DA KROW</a>
+          <a class="btn krow-btn-lime" id="krowForm" href="https://form.jotform.com/263385752724061" target="_blank" rel="noopener">2. RESPONDER O FORMULÁRIO</a>
+          <a class="btn krow-btn-ghost" id="krowSite" href="https://krow-mobile.vercel.app" target="_blank" rel="noopener">VER ACHADOS NO SITE</a>
+        </div>
+        <p class="krow-note">Um fone para cada ganhador (2 pessoas). Resultado no grupo e no @krowmobile_. Sorteio da Krow Mobile, sem vínculo com o Exército, Instagram/Meta ou WhatsApp.</p>
+      </section>
 
       <button class="btn btn-ghost btn-block" type="button" id="btnShareApp">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
@@ -214,7 +230,7 @@
       </div>
       <form class="card" id="resForm" autocomplete="off">
         <p class="eyebrow">RESERVA ANTECIPADA</p>
-        <p class="apoio-title" id="resScale"></p>
+        <p class="res-title" id="resScale"></p>
         <p class="muted small" id="resState"></p>
         <label class="field">
           <span>Horário e posto</span>
@@ -265,6 +281,6 @@
 
   <div class="toasts" id="toasts" aria-live="assertive" aria-atomic="false"></div>
 
-  <script type="module" src="js/app.js?v=2.5.0"></script>
+  <script type="module" src="js/app.js?v=2.6.0"></script>
 </body>
 </html>
